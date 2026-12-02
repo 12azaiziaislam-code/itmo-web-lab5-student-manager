@@ -90,11 +90,11 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
 import { useAuthStore } from '~/stores/auth';
 import { useStudentStore } from '~/stores/students';
 import { useApi } from '~/composables/useApi';
 import { getErrorMessage } from '~/utils/errors';
+import { formatDate } from '~/utils/format';
 
 definePageMeta({
   middleware: 'auth'
@@ -108,7 +108,7 @@ const { apiFetch } = useApi();
 
 const isAdmin = computed(() => authStore.isAdmin);
 
-const { data: student, pending, error, refresh } = await useAsyncData(
+const { data: student, pending, error } = await useAsyncData(
   () => `student-${studentId.value}`,
   () => apiFetch(`/students/${studentId.value}`),
   {
@@ -129,18 +129,12 @@ if (error.value) {
   }
 }
 
-function formatDate(dateStr) {
-  if (!dateStr) return '—';
-  return String(dateStr);
-}
-
 const isEditOpen = ref(false);
 const isDeleteOpen = ref(false);
 const isDeleting = ref(false);
 
-async function onSaved() {
+function onSaved() {
   isEditOpen.value = false;
-  await refresh();
 }
 
 async function onConfirmDelete() {

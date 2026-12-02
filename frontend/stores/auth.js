@@ -1,5 +1,4 @@
 import { defineStore } from 'pinia';
-import { ref, computed } from 'vue';
 
 export const useAuthStore = defineStore('auth', () => {
   const config = useRuntimeConfig();
@@ -15,7 +14,6 @@ export const useAuthStore = defineStore('auth', () => {
   const username = useCookie('username', cookieOptions);
   const role = useCookie('role', cookieOptions);
 
-  const user = ref(null);
   let refreshPromise = null;
 
   const isAuthenticated = computed(() => Boolean(accessToken.value || refreshToken.value));
@@ -40,7 +38,6 @@ export const useAuthStore = defineStore('auth', () => {
     refreshToken.value = null;
     username.value = null;
     role.value = null;
-    user.value = null;
   }
 
   async function login(credentials) {
@@ -94,36 +91,6 @@ export const useAuthStore = defineStore('auth', () => {
     return refreshPromise;
   }
 
-  async function fetchMe() {
-    if (!accessToken.value) {
-      if (!refreshToken.value) return null;
-      await refresh();
-    }
-
-    try {
-      const profile = await $fetch(`${getBaseUrl()}/users/me`, {
-        headers: { Authorization: `Bearer ${accessToken.value}` }
-      });
-      user.value = profile;
-      username.value = profile.username;
-      role.value = profile.role;
-      return profile;
-    } catch (err) {
-      const status = err?.statusCode || err?.status || err?.response?.status;
-      if (status === 401 && refreshToken.value) {
-        await refresh();
-        const profile = await $fetch(`${getBaseUrl()}/users/me`, {
-          headers: { Authorization: `Bearer ${accessToken.value}` }
-        });
-        user.value = profile;
-        username.value = profile.username;
-        role.value = profile.role;
-        return profile;
-      }
-      throw err;
-    }
-  }
-
   async function logout() {
     const currentRefresh = refreshToken.value;
     try {
@@ -144,7 +111,6 @@ export const useAuthStore = defineStore('auth', () => {
     refreshToken,
     username,
     role,
-    user,
     isAuthenticated,
     isAdmin,
     setSession,
@@ -152,7 +118,6 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     register,
     refresh,
-    fetchMe,
     logout
   };
 });

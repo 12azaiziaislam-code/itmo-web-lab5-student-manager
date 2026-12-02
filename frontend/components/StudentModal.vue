@@ -64,7 +64,6 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue';
 import BaseModal from './BaseModal.vue';
 import { useStudentStore } from '../stores/students';
 import { useSubmit } from '../composables/useSubmit';

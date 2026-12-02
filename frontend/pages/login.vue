@@ -46,7 +46,6 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue';
 import { useAuthStore } from '~/stores/auth';
 import { useSubmit } from '~/composables/useSubmit';
 import { getErrorMessage } from '~/utils/errors';

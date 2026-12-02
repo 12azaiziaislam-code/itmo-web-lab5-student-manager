@@ -16,8 +16,6 @@
 </template>
 
 <script setup>
-import { ref, watch, onUnmounted } from 'vue';
-
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
   closable: { type: Boolean, default: true }

@@ -1,18 +1,5 @@
 import { useAuthStore } from '~/stores/auth';
-
-function isTokenExpired(token) {
-  if (!token) return true;
-  try {
-    const parts = token.split('.');
-    if (parts.length !== 3) return true;
-    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
-    const payload = JSON.parse(atob(padded));
-    return !payload?.exp || Date.now() >= payload.exp * 1000 - 10_000;
-  } catch {
-    return true;
-  }
-}
+import { isTokenExpired } from '~/utils/jwt';
 
 export function useApi() {
   const config = useRuntimeConfig();

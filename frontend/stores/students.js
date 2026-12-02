@@ -24,18 +24,9 @@ let notificationTimer = null;
 
 export const useStudentStore = defineStore('students', {
   state: () => ({
-    students: [],
-    total: 0,
-    loading: false,
-    error: null,
     notification: null,
     filters: defaultFilters()
   }),
-
-  getters: {
-    currentPage: (state) => Math.floor(state.filters.offset / state.filters.limit) + 1,
-    totalPages: (state) => Math.max(1, Math.ceil(state.total / state.filters.limit))
-  },
 
   actions: {
     notify(message, type = 'success') {

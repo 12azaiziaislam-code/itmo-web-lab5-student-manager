@@ -129,11 +129,11 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
 import { useAuthStore } from '~/stores/auth';
 import { useStudentStore } from '~/stores/students';
 import { useApi } from '~/composables/useApi';
 import { getErrorMessage } from '~/utils/errors';
+import { formatDate } from '~/utils/format';
 
 definePageMeta({
   middleware: 'auth'
@@ -155,7 +155,7 @@ const cleanQuery = computed(() => {
   return q;
 });
 
-const { data, pending, error, refresh } = await useAsyncData(
+const { data, pending, error } = await useAsyncData(
   'students-list',
   async () => {
     const response = await apiFetchRaw('/students', {
@@ -183,11 +183,6 @@ const currentPage = computed(() => {
 const totalPages = computed(() => {
   return Math.max(1, Math.ceil(totalCount.value / studentStore.filters.limit));
 });
-
-function formatDate(dateStr) {
-  if (!dateStr) return 'N/A';
-  return String(dateStr);
-}
 
 function toggleSort(column) {
   if (studentStore.filters.sortBy === column) {
@@ -244,9 +239,8 @@ function closeStudentModal() {
   selectedStudent.value = null;
 }
 
-async function onStudentSaved() {
+function onStudentSaved() {
   closeStudentModal();
-  await refresh();
 }
 
 const isConfirmModalOpen = ref(false);
@@ -271,7 +265,6 @@ async function confirmDelete() {
     await studentStore.deleteStudent(studentToDelete.value.isuId);
     isConfirmModalOpen.value = false;
     studentToDelete.value = null;
-    await refresh();
   } catch (err) {
     studentStore.notify(getErrorMessage(err, 'Failed to delete student'), 'error');
   } finally {

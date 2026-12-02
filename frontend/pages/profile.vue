@@ -80,7 +80,6 @@ const { data: profile, pending, error, refresh } = await useAsyncData(
   'user-profile',
   async () => {
     const data = await apiFetch('/users/me');
-    authStore.user = data;
     authStore.username = data.username;
     authStore.role = data.role;
     return data;
