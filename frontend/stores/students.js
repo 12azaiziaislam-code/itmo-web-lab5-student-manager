@@ -58,13 +58,14 @@ export const useStudentStore = defineStore('students', {
     },
 
     async updateStudent(isuId, payload) {
+      const route = useRoute();
       const { apiFetch } = useApi();
       const updated = await apiFetch(`/students/${isuId}`, {
         method: 'PATCH',
         body: payload
       });
       this.notify(`Student ${updated.fullName} (${isuId}) was updated`);
-      if (useRoute().path === '/') {
+      if (route.path === '/') {
         clearNuxtData(`student-${isuId}`);
         await refreshNuxtData('students-list');
       } else {
@@ -75,13 +76,14 @@ export const useStudentStore = defineStore('students', {
     },
 
     async deleteStudent(isuId) {
+      const route = useRoute();
       const { apiFetch } = useApi();
       await apiFetch(`/students/${isuId}`, {
         method: 'DELETE'
       });
       this.notify(`Student ${isuId} was deleted`);
       clearNuxtData(`student-${isuId}`);
-      if (useRoute().path === '/') {
+      if (route.path === '/') {
         await refreshNuxtData('students-list');
       } else {
         clearNuxtData('students-list');
