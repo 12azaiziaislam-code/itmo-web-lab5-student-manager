@@ -4,12 +4,7 @@ import { isTokenExpired } from '~/utils/jwt';
 export default defineNuxtRouteMiddleware(async () => {
   const authStore = useAuthStore();
 
-  if (import.meta.client && typeof refreshCookie === 'function') {
-    refreshCookie('accessToken');
-    refreshCookie('refreshToken');
-    refreshCookie('username');
-    refreshCookie('role');
-  }
+  authStore.syncCookies();
 
   if (authStore.accessToken && !isTokenExpired(authStore.accessToken)) {
     return navigateTo('/', { redirectCode: 302 });

@@ -191,6 +191,16 @@ const totalPages = computed(() => {
   return Math.max(1, Math.ceil(totalCount.value / studentStore.filters.limit));
 });
 
+watch(
+  () => data.value,
+  (val) => {
+    if (!pending.value && val && val.items.length === 0 && currentPage.value > 1) {
+      studentStore.filters.offset = 0;
+    }
+  },
+  { immediate: true }
+);
+
 function toggleSort(column) {
   if (studentStore.filters.sortBy === column) {
     studentStore.filters.order = studentStore.filters.order === 'asc' ? 'desc' : 'asc';

@@ -20,6 +20,15 @@ export const useAuthStore = defineStore('auth', () => {
   const isAuthenticated = computed(() => Boolean(accessToken.value || refreshToken.value));
   const isAdmin = computed(() => role.value === 'ADMIN');
 
+  function syncCookies() {
+    if (import.meta.client && typeof refreshCookie === 'function') {
+      refreshCookie('accessToken');
+      refreshCookie('refreshToken');
+      refreshCookie('username');
+      refreshCookie('role');
+    }
+  }
+
   function setSession(data) {
     accessToken.value = data.accessToken;
     refreshToken.value = data.refreshToken;
@@ -53,9 +62,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function refresh() {
-    if (import.meta.client && typeof refreshCookie === 'function') {
-      refreshCookie('refreshToken');
-    }
+    syncCookies();
 
     if (!refreshToken.value) {
       clearSession();
@@ -107,6 +114,7 @@ export const useAuthStore = defineStore('auth', () => {
     role,
     isAuthenticated,
     isAdmin,
+    syncCookies,
     setSession,
     clearSession,
     login,

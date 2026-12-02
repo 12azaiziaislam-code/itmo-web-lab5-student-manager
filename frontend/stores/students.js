@@ -53,7 +53,6 @@ export const useStudentStore = defineStore('students', {
         body: payload
       });
       this.notify(`Student ${created.fullName} (${created.isuId}) was added`);
-      clearNuxtData('students-list');
       await refreshNuxtData('students-list');
       return created;
     },
@@ -65,9 +64,13 @@ export const useStudentStore = defineStore('students', {
         body: payload
       });
       this.notify(`Student ${updated.fullName} (${isuId}) was updated`);
-      const keys = ['students-list', `student-${isuId}`];
-      clearNuxtData(keys);
-      await refreshNuxtData(keys);
+      if (useRoute().path === '/') {
+        clearNuxtData(`student-${isuId}`);
+        await refreshNuxtData('students-list');
+      } else {
+        clearNuxtData('students-list');
+        await refreshNuxtData(`student-${isuId}`);
+      }
       return updated;
     },
 
@@ -77,8 +80,12 @@ export const useStudentStore = defineStore('students', {
         method: 'DELETE'
       });
       this.notify(`Student ${isuId} was deleted`);
-      clearNuxtData(['students-list', `student-${isuId}`]);
-      await refreshNuxtData('students-list');
+      clearNuxtData(`student-${isuId}`);
+      if (useRoute().path === '/') {
+        await refreshNuxtData('students-list');
+      } else {
+        clearNuxtData('students-list');
+      }
     }
   }
 });

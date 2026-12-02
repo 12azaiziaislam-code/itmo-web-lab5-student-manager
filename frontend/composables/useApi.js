@@ -20,10 +20,7 @@ export function useApi() {
     const url = `${getApiBaseUrl(config)}${cleanPath}`;
     const isAuthEndpoint = cleanPath.startsWith('/auth/');
 
-    if (import.meta.client && typeof refreshCookie === 'function') {
-      refreshCookie('accessToken');
-      refreshCookie('refreshToken');
-    }
+    authStore.syncCookies();
 
     if (!isAuthEndpoint && isTokenExpired(authStore.accessToken) && authStore.refreshToken) {
       try {
