@@ -15,13 +15,11 @@ export const useAuthStore = defineStore('auth', () => {
   const username = useCookie('username', cookieOptions);
   const role = useCookie('role', cookieOptions);
 
-  let refreshPromise = null;
-
   const isAuthenticated = computed(() => Boolean(accessToken.value || refreshToken.value));
   const isAdmin = computed(() => role.value === 'ADMIN');
 
   function syncCookies() {
-    if (import.meta.client && typeof refreshCookie === 'function') {
+    if (import.meta.client) {
       refreshCookie('accessToken');
       refreshCookie('refreshToken');
       refreshCookie('username');
@@ -69,27 +67,17 @@ export const useAuthStore = defineStore('auth', () => {
       throw new Error('No refresh token available');
     }
 
-    if (refreshPromise) {
-      return refreshPromise;
-    }
-
-    refreshPromise = $fetch(`${getApiBaseUrl(config)}/auth/refresh`, {
-      method: 'POST',
-      body: { refreshToken: refreshToken.value }
-    })
-      .then((data) => {
-        setSession(data);
-        return data;
-      })
-      .catch((err) => {
-        clearSession();
-        throw err;
-      })
-      .finally(() => {
-        refreshPromise = null;
+    try {
+      const data = await $fetch(`${getApiBaseUrl(config)}/auth/refresh`, {
+        method: 'POST',
+        body: { refreshToken: refreshToken.value }
       });
-
-    return refreshPromise;
+      setSession(data);
+      return data;
+    } catch (err) {
+      clearSession();
+      throw err;
+    }
   }
 
   async function logout() {

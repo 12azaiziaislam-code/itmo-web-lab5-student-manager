@@ -6,75 +6,68 @@ export function useApi() {
   const config = useRuntimeConfig();
   const authStore = useAuthStore();
 
-  function buildHeaders(customHeaders = {}, forceFreshToken = false) {
-    const token = authStore.accessToken;
+  function getHeaders(customHeaders = {}) {
     const headers = { ...customHeaders };
-    if (token && (forceFreshToken || !headers.Authorization)) {
-      headers.Authorization = `Bearer ${token}`;
+    if (authStore.accessToken) {
+      headers.Authorization = `Bearer ${authStore.accessToken}`;
     }
     return headers;
   }
 
-  async function requestWithRefresh(executor, path, options = {}) {
-    const cleanPath = path.startsWith('/') ? path : `/${path}`;
-    const url = `${getApiBaseUrl(config)}${cleanPath}`;
-    const isAuthEndpoint = cleanPath.startsWith('/auth/');
+  async function sendRequest(path, options = {}, raw = false) {
+    const url = `${getApiBaseUrl(config)}${path}`;
+    const doFetch = raw ? $fetch.raw : $fetch;
+    const isAuthEndpoint = path.startsWith('/auth/');
 
     authStore.syncCookies();
 
     if (!isAuthEndpoint && isTokenExpired(authStore.accessToken) && authStore.refreshToken) {
       try {
         await authStore.refresh();
-      } catch (refreshErr) {
+      } catch (err) {
         authStore.clearSession();
-        if (import.meta.client) {
-          await navigateTo('/login');
-        }
-        throw refreshErr;
+        if (import.meta.client) await navigateTo('/login');
+        throw err;
       }
     }
 
     try {
-      return await executor(url, {
+      return await doFetch(url, {
         ...options,
-        headers: buildHeaders(options.headers)
+        headers: getHeaders(options.headers)
       });
     } catch (err) {
       const status = err?.statusCode || err?.status || err?.response?.status;
 
-      if (status === 401 && !isAuthEndpoint && authStore.refreshToken) {
-        try {
-          await authStore.refresh();
-          return await executor(url, {
-            ...options,
-            headers: buildHeaders(options.headers, true)
-          });
-        } catch (refreshErr) {
-          authStore.clearSession();
-          if (import.meta.client) {
-            await navigateTo('/login');
-          }
-          throw refreshErr;
-        }
-      }
-
       if (status === 401 && !isAuthEndpoint) {
-        authStore.clearSession();
-        if (import.meta.client) {
-          await navigateTo('/login');
+        if (authStore.refreshToken) {
+          try {
+            await authStore.refresh();
+            return await doFetch(url, {
+              ...options,
+              headers: getHeaders(options.headers)
+            });
+          } catch (refreshErr) {
+            authStore.clearSession();
+            if (import.meta.client) await navigateTo('/login');
+            throw refreshErr;
+          }
         }
+
+        authStore.clearSession();
+        if (import.meta.client) await navigateTo('/login');
       }
 
       throw err;
     }
   }
 
-  async function apiFetch(path, options = {}) {
-    return await requestWithRefresh($fetch, path, options);
+  function apiFetch(path, options = {}) {
+    return sendRequest(path, options, false);
   }
 
-  async function apiFetchRaw(path, options = {}) {
-    return await requestWithRefresh($fetch.raw, path, options);
+  function apiFetchRaw(path, options = {}) {
+    return sendRequest(path, options, true);
   }
 
   return {
