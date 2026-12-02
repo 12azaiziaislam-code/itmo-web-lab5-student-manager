@@ -12,8 +12,6 @@
 </template>
 
 <script setup>
-import BaseModal from './BaseModal.vue';
-
 defineProps({
   isOpen: { type: Boolean, default: false },
   title: { type: String, default: 'Confirm' },

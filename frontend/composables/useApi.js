@@ -1,16 +1,10 @@
 import { useAuthStore } from '~/stores/auth';
+import { getApiBaseUrl } from '~/utils/api';
 import { isTokenExpired } from '~/utils/jwt';
 
 export function useApi() {
   const config = useRuntimeConfig();
   const authStore = useAuthStore();
-
-  function getBaseUrl() {
-    if (import.meta.server) {
-      return config.apiInternalBase || 'http://localhost:8080/api';
-    }
-    return config.public?.apiBase || '/api';
-  }
 
   function buildHeaders(customHeaders = {}, forceFreshToken = false) {
     const token = authStore.accessToken;
@@ -23,7 +17,7 @@ export function useApi() {
 
   async function requestWithRefresh(executor, path, options = {}) {
     const cleanPath = path.startsWith('/') ? path : `/${path}`;
-    const url = `${getBaseUrl()}${cleanPath}`;
+    const url = `${getApiBaseUrl(config)}${cleanPath}`;
     const isAuthEndpoint = cleanPath.startsWith('/auth/');
 
     if (import.meta.client && typeof refreshCookie === 'function') {
@@ -87,7 +81,6 @@ export function useApi() {
   }
 
   return {
-    getBaseUrl,
     apiFetch,
     apiFetchRaw
   };

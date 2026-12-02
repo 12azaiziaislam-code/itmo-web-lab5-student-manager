@@ -173,6 +173,13 @@ const { data, pending, error } = await useAsyncData(
   }
 );
 
+if (error.value) {
+  const statusCode = error.value?.statusCode || error.value?.status;
+  if (statusCode === 401) {
+    await navigateTo('/login');
+  }
+}
+
 const students = computed(() => data.value?.items || []);
 const totalCount = computed(() => data.value?.total || 0);
 

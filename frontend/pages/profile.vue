@@ -86,6 +86,13 @@ const { data: profile, pending, error, refresh } = await useAsyncData(
   }
 );
 
+if (error.value) {
+  const statusCode = error.value?.statusCode || error.value?.status;
+  if (statusCode === 401) {
+    await navigateTo('/login');
+  }
+}
+
 async function handleLogout() {
   await authStore.logout();
   clearNuxtData();

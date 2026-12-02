@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia';
+import { getApiBaseUrl } from '~/utils/api';
 
 export const useAuthStore = defineStore('auth', () => {
   const config = useRuntimeConfig();
@@ -19,13 +20,6 @@ export const useAuthStore = defineStore('auth', () => {
   const isAuthenticated = computed(() => Boolean(accessToken.value || refreshToken.value));
   const isAdmin = computed(() => role.value === 'ADMIN');
 
-  function getBaseUrl() {
-    if (import.meta.server) {
-      return config.apiInternalBase || 'http://localhost:8080/api';
-    }
-    return config.public?.apiBase || '/api';
-  }
-
   function setSession(data) {
     accessToken.value = data.accessToken;
     refreshToken.value = data.refreshToken;
@@ -41,7 +35,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function login(credentials) {
-    const data = await $fetch(`${getBaseUrl()}/auth/login`, {
+    const data = await $fetch(`${getApiBaseUrl(config)}/auth/login`, {
       method: 'POST',
       body: credentials
     });
@@ -50,7 +44,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function register(payload) {
-    const data = await $fetch(`${getBaseUrl()}/auth/register`, {
+    const data = await $fetch(`${getApiBaseUrl(config)}/auth/register`, {
       method: 'POST',
       body: payload
     });
@@ -72,7 +66,7 @@ export const useAuthStore = defineStore('auth', () => {
       return refreshPromise;
     }
 
-    refreshPromise = $fetch(`${getBaseUrl()}/auth/refresh`, {
+    refreshPromise = $fetch(`${getApiBaseUrl(config)}/auth/refresh`, {
       method: 'POST',
       body: { refreshToken: refreshToken.value }
     })
@@ -95,7 +89,7 @@ export const useAuthStore = defineStore('auth', () => {
     const currentRefresh = refreshToken.value;
     try {
       if (currentRefresh) {
-        await $fetch(`${getBaseUrl()}/auth/logout`, {
+        await $fetch(`${getApiBaseUrl(config)}/auth/logout`, {
           method: 'POST',
           body: { refreshToken: currentRefresh }
         });

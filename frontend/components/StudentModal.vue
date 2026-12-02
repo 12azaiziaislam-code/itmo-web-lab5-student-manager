@@ -64,10 +64,9 @@
 </template>
 
 <script setup>
-import BaseModal from './BaseModal.vue';
-import { useStudentStore } from '../stores/students';
-import { useSubmit } from '../composables/useSubmit';
-import { getErrorMessage } from '../utils/errors';
+import { useStudentStore } from '~/stores/students';
+import { useSubmit } from '~/composables/useSubmit';
+import { getErrorMessage } from '~/utils/errors';
 
 const props = defineProps({
   isOpen: {
