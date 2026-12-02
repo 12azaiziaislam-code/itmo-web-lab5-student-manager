@@ -2,6 +2,8 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 
 export const useAuthStore = defineStore('auth', () => {
+  const config = useRuntimeConfig();
+
   const cookieOptions = {
     sameSite: 'lax',
     path: '/',
@@ -14,14 +16,12 @@ export const useAuthStore = defineStore('auth', () => {
   const role = useCookie('role', cookieOptions);
 
   const user = ref(null);
-
   let refreshPromise = null;
 
   const isAuthenticated = computed(() => Boolean(accessToken.value || refreshToken.value));
   const isAdmin = computed(() => role.value === 'ADMIN');
 
   function getBaseUrl() {
-    const config = useRuntimeConfig();
     if (import.meta.server) {
       return config.apiInternalBase || 'http://localhost:8080/api';
     }
@@ -62,6 +62,10 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function refresh() {
+    if (import.meta.client && typeof refreshCookie === 'function') {
+      refreshCookie('refreshToken');
+    }
+
     if (!refreshToken.value) {
       clearSession();
       throw new Error('No refresh token available');

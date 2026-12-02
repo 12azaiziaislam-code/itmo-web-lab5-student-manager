@@ -90,69 +90,43 @@
 </template>
 
 <script setup>
+import { ref, computed } from 'vue';
+import { useAuthStore } from '~/stores/auth';
+import { useStudentStore } from '~/stores/students';
+import { useApi } from '~/composables/useApi';
+import { getErrorMessage } from '~/utils/errors';
+
 definePageMeta({
   middleware: 'auth'
 });
 
-import { ref, computed } from 'vue';
-import { useStudentStore } from '~/stores/students';
-import { getErrorMessage } from '~/utils/errors';
-
 const route = useRoute();
 const studentId = computed(() => String(route.params.id));
+const authStore = useAuthStore();
 const studentStore = useStudentStore();
+const { apiFetch } = useApi();
 
-const tokenCookie = useCookie('accessToken');
-const roleCookie = useCookie('role');
+const isAdmin = computed(() => authStore.isAdmin);
 
-function extractRoleFromToken(token) {
-  if (!token) return null;
-  try {
-    const parts = token.split('.');
-    if (parts.length !== 3) return null;
-    const payload = JSON.parse(atob(parts[1]));
-    return payload.role || null;
-  } catch {
-    return null;
-  }
-}
-
-const isAdmin = computed(() => {
-  if (roleCookie.value) return roleCookie.value === 'ADMIN';
-  return extractRoleFromToken(tokenCookie.value) === 'ADMIN';
-});
-
-function resolveApiBase() {
-  const config = useRuntimeConfig();
-  if (import.meta.server && config.apiInternalBase) {
-    return config.apiInternalBase;
-  }
-  if (config.public?.apiBase) {
-    return config.public.apiBase;
-  }
-  return '/api';
-}
-
-const { data: student, pending, error, refresh } = await useFetch(
-  () => `${resolveApiBase()}/students/${studentId.value}`,
+const { data: student, pending, error, refresh } = await useAsyncData(
+  () => `student-${studentId.value}`,
+  () => apiFetch(`/students/${studentId.value}`),
   {
-    key: `student-${studentId.value}`,
-    headers: computed(() => {
-      if (tokenCookie.value) {
-        return { Authorization: `Bearer ${tokenCookie.value}` };
-      }
-      return {};
-    })
+    watch: [studentId]
   }
 );
 
 if (error.value) {
   const statusCode = error.value?.statusCode || error.value?.status || 404;
-  throw createError({
-    statusCode,
-    statusMessage: statusCode === 404 ? `Student ${studentId.value} not found` : getErrorMessage(error.value),
-    fatal: true
-  });
+  if (statusCode === 401) {
+    await navigateTo('/login');
+  } else {
+    throw createError({
+      statusCode,
+      statusMessage: statusCode === 404 ? `Student ${studentId.value} not found` : getErrorMessage(error.value),
+      fatal: true
+    });
+  }
 }
 
 function formatDate(dateStr) {

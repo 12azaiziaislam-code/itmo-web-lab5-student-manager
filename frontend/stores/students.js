@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia';
+import { useApi } from '~/composables/useApi';
 
 export function defaultFilters() {
   return {
@@ -20,26 +21,6 @@ export function defaultFilters() {
 }
 
 let notificationTimer = null;
-
-function resolveApiBase() {
-  const config = useRuntimeConfig();
-  if (import.meta.server && config.apiInternalBase) {
-    return config.apiInternalBase;
-  }
-  if (config.public?.apiBase) {
-    return config.public.apiBase;
-  }
-  return '/api';
-}
-
-function getAuthHeaders() {
-  const token = useCookie('accessToken').value;
-  const headers = {};
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-  return headers;
-}
 
 export const useStudentStore = defineStore('students', {
   state: () => ({
@@ -75,10 +56,9 @@ export const useStudentStore = defineStore('students', {
     },
 
     async createStudent(payload) {
-      const baseUrl = resolveApiBase();
-      const created = await $fetch(`${baseUrl}/students`, {
+      const { apiFetch } = useApi();
+      const created = await apiFetch('/students', {
         method: 'POST',
-        headers: getAuthHeaders(),
         body: payload
       });
       this.notify(`Student ${created.fullName} (${created.isuId}) was added`);
@@ -88,10 +68,9 @@ export const useStudentStore = defineStore('students', {
     },
 
     async updateStudent(isuId, payload) {
-      const baseUrl = resolveApiBase();
-      const updated = await $fetch(`${baseUrl}/students/${isuId}`, {
+      const { apiFetch } = useApi();
+      const updated = await apiFetch(`/students/${isuId}`, {
         method: 'PATCH',
-        headers: getAuthHeaders(),
         body: payload
       });
       this.notify(`Student ${updated.fullName} (${isuId}) was updated`);
@@ -101,10 +80,9 @@ export const useStudentStore = defineStore('students', {
     },
 
     async deleteStudent(isuId) {
-      const baseUrl = resolveApiBase();
-      await $fetch(`${baseUrl}/students/${isuId}`, {
-        method: 'DELETE',
-        headers: getAuthHeaders()
+      const { apiFetch } = useApi();
+      await apiFetch(`/students/${isuId}`, {
+        method: 'DELETE'
       });
       this.notify(`Student ${isuId} was deleted`);
       clearNuxtData();

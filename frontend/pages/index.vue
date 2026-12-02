@@ -129,45 +129,21 @@
 </template>
 
 <script setup>
+import { ref, computed } from 'vue';
+import { useAuthStore } from '~/stores/auth';
+import { useStudentStore } from '~/stores/students';
+import { useApi } from '~/composables/useApi';
+import { getErrorMessage } from '~/utils/errors';
+
 definePageMeta({
   middleware: 'auth'
 });
 
-import { ref, computed } from 'vue';
-import { useStudentStore } from '~/stores/students';
-import { getErrorMessage } from '~/utils/errors';
-
+const authStore = useAuthStore();
 const studentStore = useStudentStore();
-const tokenCookie = useCookie('accessToken');
-const roleCookie = useCookie('role');
+const { apiFetchRaw } = useApi();
 
-function extractRoleFromToken(token) {
-  if (!token) return null;
-  try {
-    const parts = token.split('.');
-    if (parts.length !== 3) return null;
-    const payload = JSON.parse(atob(parts[1]));
-    return payload.role || null;
-  } catch {
-    return null;
-  }
-}
-
-const isAdmin = computed(() => {
-  if (roleCookie.value) return roleCookie.value === 'ADMIN';
-  return extractRoleFromToken(tokenCookie.value) === 'ADMIN';
-});
-
-function resolveApiBase() {
-  const config = useRuntimeConfig();
-  if (import.meta.server && config.apiInternalBase) {
-    return config.apiInternalBase;
-  }
-  if (config.public?.apiBase) {
-    return config.public.apiBase;
-  }
-  return '/api';
-}
+const isAdmin = computed(() => authStore.isAdmin);
 
 const cleanQuery = computed(() => {
   const q = {};
@@ -182,14 +158,7 @@ const cleanQuery = computed(() => {
 const { data, pending, error, refresh } = await useAsyncData(
   'students-list',
   async () => {
-    const baseUrl = resolveApiBase();
-    const headers = {};
-    if (tokenCookie.value) {
-      headers.Authorization = `Bearer ${tokenCookie.value}`;
-    }
-
-    const response = await $fetch.raw(`${baseUrl}/students`, {
-      headers,
+    const response = await apiFetchRaw('/students', {
       query: cleanQuery.value
     });
 
